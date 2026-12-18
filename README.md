@@ -103,27 +103,27 @@ mcp-lint ui --port 9000
 scan（9 个 server，5 个配置有 server，4 处 not found，0 处解析失败）：
 
 ```
-mcp-lint scan  home=C:\Users\Administrator  project=D:\github\mcp-lint
+mcp-lint scan  home=C:\Users\demo  project=D:\work\mcp-lint
 
-ccgui  C:\Users\Administrator\.ccgui\config.json  [ok]
+ccgui  C:\Users\demo\.ccgui\config.json  [ok]
     chrome-devtools          stdio   npx @chrome-devtools-mcp/server -y  src:claude.providers.19ac92f7-….settingsConfig +8
-claude  C:\Users\Administrator\.claude.json  [ok]
-    cua-driver               stdio   C:\Users\Administrator\AppData\Local\Programs\Cua\cua-driver\bin\cua-driver.exe mcp
-claude  C:\Users\Administrator\.claude\settings.json  [ok]
+claude  C:\Users\demo\.claude.json  [ok]
+    cua-driver               stdio   C:\Users\demo\AppData\Local\Programs\Cua\cua-driver\bin\cua-driver.exe mcp
+claude  C:\Users\demo\.claude\settings.json  [ok]
     chrome-devtools          stdio   npx @chrome-devtools-mcp/server -y
-claude-project  D:\github\mcp-lint\.mcp.json  [not_found]
-codex  C:\Users\Administrator\.codex\config.toml  [ok]
+claude-project  D:\work\mcp-lint\.mcp.json  [not_found]
+codex  C:\Users\demo\.codex\config.toml  [ok]
     cua-driver               stdio   C:\…\cua-driver.exe mcp  src:mcp_servers
     node_repl                stdio   C:\…\node_repl.exe  env:{CODEX_HOME,…,SKY_CUA_NATIVE_PIPE_DIRECTORY}  src:mcp_servers
-cursor  C:\Users\Administrator\.cursor\mcp.json  [not_found]
-pi  C:\Users\Administrator\.pi\agent\mcp.json  [ok]
+cursor  C:\Users\demo\.cursor\mcp.json  [not_found]
+pi  C:\Users\demo\.pi\agent\mcp.json  [ok]
     cdp-bridge               stdio   uvx cdp-bridge@latest --ws-port 18767  src:mcpServers  tools:12
     chrome-devtools          stdio   npx -y chrome-devtools-mcp@latest --autoConnect  src:mcpServers  tools:37
-    cua-driver               stdio   C:/Users/Administrator/…/cua-driver.exe mcp  src:mcpServers  tools:63
+    cua-driver               stdio   C:/Users/demo/…/cua-driver.exe mcp  src:mcpServers  tools:63
     dbx                      stdio   npx -y @dbx-app/mcp-server  src:mcpServers  tools:37
-vscode  C:\Users\Administrator\AppData\Roaming\Code\User\mcp.json  [not_found]
-vscode  C:\Users\Administrator\AppData\Roaming\Code\User\settings.json  [no_mcp_section]
-vscode-project  D:\github\mcp-lint\.vscode\mcp.json  [not_found]
+vscode  C:\Users\demo\AppData\Roaming\Code\User\mcp.json  [not_found]
+vscode  C:\Users\demo\AppData\Roaming\Code\User\settings.json  [no_mcp_section]
+vscode-project  D:\work\mcp-lint\.vscode\mcp.json  [not_found]
 
 5 config(s) with servers, 4 missing, 0 unreadable/parse errors, 9 server(s)
 ```
@@ -158,11 +158,11 @@ report 的能力统计（真实数字）：
 ci（默认门禁 `fs.write,shell,destructive`）→ **exit 1**，stderr 8 条：
 
 ```
-mcp-lint ci: FAIL ccgui/chrome-devtools capability=shell risk=high config=C:\Users\Administrator\.ccgui\config.json
-mcp-lint ci: FAIL claude/chrome-devtools capability=shell risk=high config=C:\Users\Administrator\.claude\settings.json
-mcp-lint ci: FAIL claude/cua-driver capability=shell risk=high config=C:\Users\Administrator\.claude.json
-mcp-lint ci: FAIL codex/cua-driver capability=shell risk=high config=C:\Users\Administrator\.codex\config.toml
-mcp-lint ci: FAIL codex/node_repl capability=shell risk=high config=C:\Users\Administrator\.codex\config.toml
+mcp-lint ci: FAIL ccgui/chrome-devtools capability=shell risk=high config=C:\Users\demo\.ccgui\config.json
+mcp-lint ci: FAIL claude/chrome-devtools capability=shell risk=high config=C:\Users\demo\.claude\settings.json
+mcp-lint ci: FAIL claude/cua-driver capability=shell risk=high config=C:\Users\demo\.claude.json
+mcp-lint ci: FAIL codex/cua-driver capability=shell risk=high config=C:\Users\demo\.codex\config.toml
+mcp-lint ci: FAIL codex/node_repl capability=shell risk=high config=C:\Users\demo\.codex\config.toml
 （其余 3 条：pi/chrome-devtools、pi/cua-driver destructive、pi/dbx secrets）
 gate: fail-on=fs.write,shell,destructive hits=8
 ```
