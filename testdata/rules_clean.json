@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "servers": [
+    { "match": "grepper", "capabilities": ["fs.read"], "note": "fixture: read-only grepper" }
+  ],
+  "tools": [
+    { "match": "grep*", "capabilities": ["fs.read"], "note": "fixture tool rule" }
+  ]
+}

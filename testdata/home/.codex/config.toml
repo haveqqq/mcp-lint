@@ -1,0 +1,18 @@
+model = "gpt-5"
+
+# MCP servers (codex layout)
+[mcp_servers.node_repl]
+command = 'C:\tools\node_repl.exe'
+args = []
+env_vars = ["CODEX_HOME", "NODE_REPL_NODE_PATH"]
+startup_timeout_sec = 120
+
+[mcp_servers.node_repl.env]
+NODE_REPL_NODE_PATH = 'C:\tools\node.exe'
+NODE_REPL_NATIVE_PIPE_CONNECT_TIMEOUT_MS = 5000
+
+[mcp_servers.remote_docs]
+url = "https://mcp.example.com/sse"
+
+[plugins."browser@openai-bundled"]
+enabled = true

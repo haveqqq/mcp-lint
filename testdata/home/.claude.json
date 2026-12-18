@@ -1,0 +1,29 @@
+{
+  "installMethod": "global",
+  "projects": {
+    "D:/proj": {
+      "mcpServers": {
+        "proj-fs": {
+          "command": "npx",
+          "args": [
+            "-y",
+            "@modelcontextprotocol/server-filesystem",
+            "D:/proj"
+          ],
+          "env": {
+            "PROJ_TOKEN": "fixture-proj-token"
+          }
+        }
+      }
+    }
+  },
+  "mcpServers": {
+    "cua-driver": {
+      "type": "stdio",
+      "command": "C:/cua/cua-driver.exe",
+      "args": [
+        "mcp"
+      ]
+    }
+  }
+}

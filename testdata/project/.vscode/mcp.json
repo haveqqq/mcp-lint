@@ -1,0 +1,10 @@
+{
+  // project-scoped VS Code MCP config
+  "servers": {
+    "proj-fetch": {
+      "type": "stdio",
+      "command": "uvx",
+      "args": ["mcp-server-fetch"],
+    },
+  },
+}

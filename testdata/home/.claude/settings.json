@@ -1,0 +1,17 @@
+{
+  "model": "opus",
+  "disabledMcpServers": ["legacy-git"],
+  "mcpServers": {
+    "chrome-devtools": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["@chrome-devtools-mcp/server", "-y"],
+      "env": {},
+      "timeout": 30000
+    },
+    "legacy-git": {
+      "command": "uvx",
+      "args": ["mcp-server-git", "--repository", "D:/repo"]
+    }
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "mcpServers": {
+    "truncated": {
+      "command": "npx",
+      "args": ["-y",

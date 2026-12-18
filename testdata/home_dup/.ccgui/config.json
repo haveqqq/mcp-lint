@@ -1,0 +1,9 @@
+{
+  "version": 3,
+  "claude": {
+    "providers": {
+      "p1": {"settingsConfig": {"mcpServers": {"chrome-devtools": {"type": "stdio", "command": "npx", "args": ["@chrome-devtools-mcp/server", "-y"]}}}},
+      "p2": {"settingsConfig": {"mcpServers": {"chrome-devtools": {"type": "stdio", "command": "npx", "args": ["@chrome-devtools-mcp/server", "-y"]}}}}
+    }
+  }
+}

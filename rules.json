@@ -1,0 +1,378 @@
+{
+  "version": 1,
+  "servers": [
+    {
+      "match": "@modelcontextprotocol/server-filesystem",
+      "capabilities": [
+        "fs.read",
+        "fs.write"
+      ],
+      "note": "reference filesystem server: read/write/edit files inside allowed roots"
+    },
+    {
+      "match": "server-git",
+      "capabilities": [
+        "fs.read",
+        "fs.write",
+        "shell"
+      ],
+      "note": "reference git server: shells out to git and mutates the working tree"
+    },
+    {
+      "match": "server-fetch",
+      "capabilities": [
+        "network"
+      ],
+      "note": "reference fetch server: outbound HTTP requests"
+    },
+    {
+      "match": "server-memory",
+      "capabilities": [
+        "fs.read",
+        "fs.write"
+      ],
+      "note": "knowledge-graph memory persisted to a local file"
+    },
+    {
+      "match": "server-sqlite",
+      "capabilities": [
+        "fs.read",
+        "fs.write"
+      ],
+      "note": "sqlite server: reads and mutates a local database file"
+    },
+    {
+      "match": "server-postgres",
+      "capabilities": [
+        "network",
+        "secrets"
+      ],
+      "note": "database server: network access plus a connection string/credentials"
+    },
+    {
+      "match": "server-brave-search",
+      "capabilities": [
+        "network",
+        "secrets"
+      ],
+      "note": "search server: network access plus an API key"
+    },
+    {
+      "match": "server-puppeteer",
+      "capabilities": [
+        "network",
+        "fs.write"
+      ],
+      "note": "browser automation: navigation plus screenshots/files"
+    },
+    {
+      "match": "@playwright/mcp",
+      "capabilities": [
+        "network",
+        "fs.write"
+      ],
+      "note": "browser automation: navigation plus traces/screenshots"
+    },
+    {
+      "match": "chrome-devtools-mcp",
+      "capabilities": [
+        "network",
+        "shell"
+      ],
+      "note": "Chrome DevTools: network inspection and JS evaluation in page context"
+    },
+    {
+      "match": "cdp-bridge",
+      "capabilities": [
+        "network"
+      ],
+      "note": "CDP bridge: attaches to a browser over a websocket port"
+    },
+    {
+      "match": "@dbx-app/mcp-server",
+      "capabilities": [
+        "network",
+        "secrets"
+      ],
+      "note": "database client: connects to servers and stores connection credentials"
+    },
+    {
+      "match": "cua-driver",
+      "capabilities": [
+        "shell"
+      ],
+      "note": "drives native GUI apps; can type/click into any focused application"
+    },
+    {
+      "match": "node_repl",
+      "capabilities": [
+        "shell"
+      ],
+      "note": "codex node REPL: arbitrary JS execution in a trusted runtime"
+    },
+    {
+      "match": "server-everything",
+      "capabilities": [
+        "fs.read",
+        "network",
+        "shell",
+        "destructive"
+      ],
+      "note": "reference demo server: exercises most protocol features at once"
+    }
+  ],
+  "tools": [
+    {
+      "match": "*_http*",
+      "capabilities": [
+        "network"
+      ],
+      "note": "HTTP request"
+    },
+    {
+      "match": "*_url*",
+      "capabilities": [
+        "network"
+      ],
+      "note": "works on URLs"
+    },
+    {
+      "match": "*api_key*",
+      "capabilities": [
+        "secrets"
+      ],
+      "note": "handles API keys"
+    },
+    {
+      "match": "*credential*",
+      "capabilities": [
+        "secrets"
+      ],
+      "note": "handles credentials"
+    },
+    {
+      "match": "*delete*",
+      "capabilities": [
+        "destructive"
+      ],
+      "note": "deletes data"
+    },
+    {
+      "match": "*drop*",
+      "capabilities": [
+        "destructive"
+      ],
+      "note": "drops data"
+    },
+    {
+      "match": "*list_dir*",
+      "capabilities": [
+        "fs.read"
+      ],
+      "note": "lists local paths"
+    },
+    {
+      "match": "*password*",
+      "capabilities": [
+        "secrets"
+      ],
+      "note": "handles passwords"
+    },
+    {
+      "match": "*purge*",
+      "capabilities": [
+        "destructive"
+      ],
+      "note": "purges data"
+    },
+    {
+      "match": "*remove*",
+      "capabilities": [
+        "destructive"
+      ],
+      "note": "removes data"
+    },
+    {
+      "match": "*secret*",
+      "capabilities": [
+        "secrets"
+      ],
+      "note": "handles secrets"
+    },
+    {
+      "match": "*shell*",
+      "capabilities": [
+        "shell"
+      ],
+      "note": "tool name says shell"
+    },
+    {
+      "match": "*shutdown*",
+      "capabilities": [
+        "destructive"
+      ],
+      "note": "shuts things down"
+    },
+    {
+      "match": "*token*",
+      "capabilities": [
+        "secrets"
+      ],
+      "note": "handles tokens"
+    },
+    {
+      "match": "*truncate*",
+      "capabilities": [
+        "destructive"
+      ],
+      "note": "truncates data"
+    },
+    {
+      "match": "create_*",
+      "capabilities": [
+        "fs.write"
+      ],
+      "note": "creates resources"
+    },
+    {
+      "match": "edit*",
+      "capabilities": [
+        "fs.write"
+      ],
+      "note": "edits file content"
+    },
+    {
+      "match": "eval*",
+      "capabilities": [
+        "shell"
+      ],
+      "note": "evaluates code"
+    },
+    {
+      "match": "exec*",
+      "capabilities": [
+        "shell"
+      ],
+      "note": "tool name says exec"
+    },
+    {
+      "match": "fetch*",
+      "capabilities": [
+        "network"
+      ],
+      "note": "fetches a URL"
+    },
+    {
+      "match": "glob*",
+      "capabilities": [
+        "fs.read"
+      ],
+      "note": "lists local paths"
+    },
+    {
+      "match": "grep*",
+      "capabilities": [
+        "fs.read"
+      ],
+      "note": "searches local files"
+    },
+    {
+      "match": "http_*",
+      "capabilities": [
+        "network"
+      ],
+      "note": "HTTP request"
+    },
+    {
+      "match": "kill*",
+      "capabilities": [
+        "destructive"
+      ],
+      "note": "kills processes"
+    },
+    {
+      "match": "mkdir*",
+      "capabilities": [
+        "fs.write"
+      ],
+      "note": "creates directories"
+    },
+    {
+      "match": "move_file*",
+      "capabilities": [
+        "fs.write"
+      ],
+      "note": "moves a file"
+    },
+    {
+      "match": "navigate*",
+      "capabilities": [
+        "network"
+      ],
+      "note": "navigates a browser"
+    },
+    {
+      "match": "patch*",
+      "capabilities": [
+        "fs.write"
+      ],
+      "note": "patches file content"
+    },
+    {
+      "match": "read_*",
+      "capabilities": [
+        "fs.read"
+      ],
+      "note": "tool name says read"
+    },
+    {
+      "match": "read_file*",
+      "capabilities": [
+        "fs.read"
+      ],
+      "note": "tool name says read"
+    },
+    {
+      "match": "rename_file*",
+      "capabilities": [
+        "fs.write"
+      ],
+      "note": "renames a file"
+    },
+    {
+      "match": "run_command*",
+      "capabilities": [
+        "shell"
+      ],
+      "note": "runs a command"
+    },
+    {
+      "match": "spawn*",
+      "capabilities": [
+        "shell"
+      ],
+      "note": "spawns a process"
+    },
+    {
+      "match": "subprocess*",
+      "capabilities": [
+        "shell"
+      ],
+      "note": "spawns a process"
+    },
+    {
+      "match": "write_*",
+      "capabilities": [
+        "fs.write"
+      ],
+      "note": "tool name says write"
+    },
+    {
+      "match": "write_file*",
+      "capabilities": [
+        "fs.write"
+      ],
+      "note": "tool name says write"
+    }
+  ]
+}

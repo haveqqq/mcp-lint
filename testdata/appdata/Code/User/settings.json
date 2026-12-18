@@ -1,0 +1,18 @@
+{
+  // VS Code user settings allow comments and trailing commas
+  "editor.fontSize": 14,
+  /* MCP section (VS Code native shape) */
+  "mcp": {
+    "servers": {
+      "fetch": {
+        "type": "stdio",
+        "command": "uvx",
+        "args": ["mcp-server-fetch",],
+      },
+      "remote-docs": {
+        "type": "sse",
+        "url": "https://mcp.example.com/sse",
+      },
+    },
+  },
+}

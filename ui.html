@@ -1,0 +1,523 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mcp-lint</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f7f7f9; --panel: #fff; --fg: #1c1c22; --muted: #6b6b7b; --line: #e2e2ea;
+    --hi: #b3261e; --hi-bg: #fdeceb; --med: #8a5a00; --med-bg: #fff4dd; --lo: #1d6b3a; --lo-bg: #e8f6ed;
+    --unk: #555; --unk-bg: #eeeef3; --accent: #2f5bd6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#16161c; --panel:#1e1e26; --fg:#e8e8ef; --muted:#9a9aac; --line:#30303c;
+      --hi:#ff9a92; --hi-bg:#3a1d1b; --med:#ffd08a; --med-bg:#3a2f18; --lo:#8fe0ab; --lo-bg:#173325;
+      --unk:#b9b9c6; --unk-bg:#2a2a34; --accent:#8fa8ff; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { position:sticky; top:0; z-index:5; display:flex; gap:12px; align-items:center; justify-content:space-between;
+    flex-wrap:wrap; padding:10px 16px; background:var(--panel); border-bottom:1px solid var(--line); }
+  .brand strong { font-size:16px; letter-spacing:.2px; margin-right:8px; }
+  .brand span { color:var(--muted); }
+  .controls { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  input[type=search] { width:min(340px, 40vw); padding:6px 10px; border:1px solid var(--line); border-radius:8px;
+    background:var(--bg); color:var(--fg); }
+  button, a.btn { padding:6px 10px; border:1px solid var(--line); border-radius:8px; background:var(--panel);
+    color:var(--fg); cursor:pointer; text-decoration:none; font:inherit; }
+  button:hover, a.btn:hover { border-color:var(--accent); }
+  main { padding:16px; max-width:1200px; margin:0 auto; }
+  .chips { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px; }
+  .chip { display:inline-flex; gap:6px; align-items:center; padding:5px 11px; border-radius:999px;
+    border:1px solid var(--line); background:var(--panel); color:var(--fg); cursor:pointer; font:inherit; }
+  .chip[aria-pressed=true] { border-color:var(--accent); box-shadow:0 0 0 2px color-mix(in srgb, var(--accent) 25%, transparent); }
+  .chip .n { font-variant-numeric: tabular-nums; color:var(--muted); }
+  .statusbar { margin-bottom:12px; padding:8px 12px; border:1px solid var(--line); border-radius:8px;
+    background:var(--panel); color:var(--muted); }
+  .group { background:var(--panel); border:1px solid var(--line); border-radius:12px; margin-bottom:14px; overflow:hidden; }
+  .group > header { position:static; display:flex; gap:10px; align-items:baseline; flex-wrap:wrap;
+    padding:10px 14px; border-bottom:1px solid var(--line); }
+  .group > header .name { font-weight:600; }
+  .group > header .path { color:var(--muted); font-family:ui-monospace, Consolas, monospace; font-size:12px;
+    word-break:break-all; }
+  .badge { display:inline-block; padding:1px 8px; border-radius:999px; font-size:12px; background:var(--unk-bg); color:var(--unk); }
+  .badge.high { background:var(--hi-bg); color:var(--hi); }
+  .badge.medium { background:var(--med-bg); color:var(--med); }
+  .badge.low { background:var(--lo-bg); color:var(--lo); }
+  .badge.unknown { background:var(--unk-bg); color:var(--unk); }
+  .badge.ok { background:var(--lo-bg); color:var(--lo); }
+  .badge.not_found { background:var(--unk-bg); color:var(--unk); }
+  .badge.parse_error { background:var(--hi-bg); color:var(--hi); }
+  .badge.no_mcp_section { background:var(--med-bg); color:var(--med); }
+  .note { padding:12px 14px; color:var(--muted); }
+  .note.parse_error { color:var(--hi); }
+  table { width:100%; border-collapse:collapse; }
+  thead th { text-align:left; font-weight:600; font-size:12px; color:var(--muted); text-transform:uppercase;
+    letter-spacing:.4px; padding:8px 14px; border-bottom:1px solid var(--line); }
+  tbody td { padding:9px 14px; border-bottom:1px solid var(--line); vertical-align:top; }
+  tbody tr:last-child td { border-bottom:0; }
+  td.name { font-weight:600; }
+  td.target, td.config { font-family:ui-monospace, Consolas, monospace; font-size:12px; word-break:break-word;
+    max-width:420px; color:var(--muted); }
+  .caps { display:flex; gap:4px; flex-wrap:wrap; }
+  details summary { cursor:pointer; color:var(--accent); }
+  details ul { margin:6px 0 0; padding-left:18px; color:var(--muted); font-size:12px; }
+  details li { margin:2px 0; }
+  .empty { padding:14px; color:var(--muted); }
+  footer { max-width:1200px; margin:0 auto; padding:8px 16px 24px; color:var(--muted); font-size:12px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><strong data-i18n="app.title">mcp-lint</strong><span data-i18n="app.subtitle"></span></div>
+  <div class="controls">
+    <input id="search" type="search" data-i18n-placeholder="app.search" aria-label="search">
+    <a id="report-link" class="btn" href="/api/report" target="_blank" rel="noreferrer" data-i18n="app.report"></a>
+    <button id="refresh" data-i18n="app.refresh"></button>
+    <button id="lang-toggle" data-i18n="app.lang"></button>
+  </div>
+</header>
+<main>
+  <section id="chips" class="chips" aria-label="filters"></section>
+  <section id="status-bar" class="statusbar" hidden aria-live="polite"></section>
+  <section id="groups"></section>
+</main>
+<footer><span data-i18n="footer.hint"></span></footer>
+
+<script type="application/json" id="i18n-zh">{
+  "app.title": "mcp-lint",
+  "app.subtitle": "本机 MCP 配置只读体检",
+  "app.search": "搜索 server / 命令 / 配置文件",
+  "app.refresh": "重新扫描",
+  "app.report": "Markdown 报告",
+  "app.lang": "EN",
+  "app.loading": "加载中…",
+  "app.error": "加载失败",
+  "summary.total": "server 总数",
+  "summary.high": "高风险",
+  "summary.all": "全部",
+  "cap.fs.read": "fs.read",
+  "cap.fs.write": "fs.write",
+  "cap.shell": "shell",
+  "cap.network": "network",
+  "cap.secrets": "secrets",
+  "cap.destructive": "destructive",
+  "cap.unknown": "unknown",
+  "col.server": "Server",
+  "col.target": "命令 / URL",
+  "col.env": "Env 键名",
+  "col.caps": "能力",
+  "col.risk": "风险",
+  "col.evidence": "依据",
+  "status.ok": "已解析",
+  "status.not_found": "未找到配置",
+  "status.parse_error": "解析失败",
+  "status.no_mcp_section": "无 MCP 配置段",
+  "risk.high": "高风险",
+  "risk.medium": "中风险",
+  "risk.low": "低风险",
+  "risk.unknown": "未分类",
+  "evidence.title": "依据（{n} 条）",
+  "evidence.rule.server": "规则命中（server）",
+  "evidence.rule.tool": "规则命中（tool）",
+  "evidence.name": "名称启发",
+  "tools.title": "工具（{n} 个，{unknown} 个 unknown）",
+  "tools.rule": "规则",
+  "tools.unknown": "unknown",
+  "evidence.empty": "无依据：规则与名称启发都没有命中",
+  "client.count": "{n} 个 server",
+  "client.merged": "另有 {n} 处相同声明",
+  "client.disabled": "配置中已禁用",
+  "empty.filter": "没有匹配的 server",
+  "empty.servers": "该 client 没有可列出的 server",
+  "footer.hint": "只读：不启动任何 MCP server，env 只显示键名不显示值"
+}</script>
+
+<script type="application/json" id="i18n-en">{
+  "app.title": "mcp-lint",
+  "app.subtitle": "Read-only inventory of MCP configs on this machine",
+  "app.search": "Search server / command / config path",
+  "app.refresh": "Rescan",
+  "app.report": "Markdown report",
+  "app.lang": "中文",
+  "app.loading": "Loading…",
+  "app.error": "Failed to load",
+  "summary.total": "servers",
+  "summary.high": "high risk",
+  "summary.all": "All",
+  "cap.fs.read": "fs.read",
+  "cap.fs.write": "fs.write",
+  "cap.shell": "shell",
+  "cap.network": "network",
+  "cap.secrets": "secrets",
+  "cap.destructive": "destructive",
+  "cap.unknown": "unknown",
+  "col.server": "Server",
+  "col.target": "Command / URL",
+  "col.env": "Env keys",
+  "col.caps": "Capabilities",
+  "col.risk": "Risk",
+  "col.evidence": "Evidence",
+  "status.ok": "parsed",
+  "status.not_found": "config not found",
+  "status.parse_error": "parse error",
+  "status.no_mcp_section": "no MCP section",
+  "risk.high": "high",
+  "risk.medium": "medium",
+  "risk.low": "low",
+  "risk.unknown": "unknown",
+  "evidence.title": "Evidence ({n})",
+  "evidence.rule.server": "rule match (server)",
+  "evidence.rule.tool": "rule match (tool)",
+  "evidence.name": "name heuristic",
+  "tools.title": "Tools ({n}, {unknown} unknown)",
+  "tools.rule": "rule",
+  "tools.unknown": "unknown",
+  "evidence.empty": "No evidence: neither rules nor name heuristics matched",
+  "client.count": "{n} servers",
+  "client.merged": "{n} more identical declarations",
+  "client.disabled": "disabled in config",
+  "empty.filter": "No matching servers",
+  "empty.servers": "No servers listed for this client",
+  "footer.hint": "Read-only: no MCP server is launched, env values are never printed"
+}</script>
+
+<script>
+(function () {
+  "use strict";
+  var TABLES = {
+    zh: JSON.parse(document.getElementById("i18n-zh").textContent),
+    en: JSON.parse(document.getElementById("i18n-en").textContent)
+  };
+  var CAPS = ["fs.read", "fs.write", "shell", "network", "secrets", "destructive"];
+  var state = { scan: null, audit: null, cap: null, risk: null, q: "" };
+  var lang = (function () {
+    var saved = null;
+    try { saved = localStorage.getItem("mcplint-lang"); } catch (e) { saved = null; }
+    if (saved === "zh" || saved === "en") { return saved; }
+    var nav = (navigator.language || "").toLowerCase();
+    return nav.indexOf("zh") === 0 ? "zh" : "en";
+  })();
+
+  function t(key, vars) {
+    var table = TABLES[lang] || TABLES.en;
+    var text = table[key] != null ? table[key] : (TABLES.en[key] != null ? TABLES.en[key] : key);
+    if (vars) {
+      Object.keys(vars).forEach(function (k) {
+        text = text.split("{" + k + "}").join(String(vars[k]));
+      });
+    }
+    return text;
+  }
+
+  function el(tag, cls, text) {
+    var node = document.createElement(tag);
+    if (cls) { node.className = cls; }
+    if (text != null) { node.textContent = text; }
+    return node;
+  }
+
+  function setStatus(text, isError) {
+    var bar = document.getElementById("status-bar");
+    bar.textContent = text || "";
+    bar.hidden = !text;
+    bar.style.color = isError ? "var(--hi)" : "";
+  }
+
+  function auditKey(client, name, path, source) {
+    return [client, name, path, source || ""].join("\u0000");
+  }
+
+  function auditIndex() {
+    var map = {};
+    (state.audit || []).forEach(function (a) {
+      map[auditKey(a.client, a.name, a.configPath, a.source)] = a;
+    });
+    return map;
+  }
+
+  function capsOf(a) { return a && a.capabilities ? a.capabilities : []; }
+  function riskOf(a) { return a && a.risk ? a.risk : "unknown"; }
+
+  function matchesQuery(server, client, audit) {
+    if (!state.q) { return true; }
+    var needle = state.q.toLowerCase();
+    var hay = [server.name, server.command || "", server.url || "", (server.args || []).join(" "),
+      (server.envKeys || []).join(" "), client.path || "", audit ? audit.name : ""].join(" ").toLowerCase();
+    return hay.indexOf(needle) !== -1;
+  }
+  function matchesFilters(audit) {
+    if (!audit) { return state.cap === null && state.risk === null; }
+    if (state.cap && capsOf(audit).indexOf(state.cap) === -1) { return false; }
+    if (state.risk && riskOf(audit) !== state.risk) { return false; }
+    return true;
+  }
+
+  function renderChips() {
+    var root = document.getElementById("chips");
+    root.textContent = "";
+    var servers = (state.scan && state.scan.servers) || [];
+    var audits = state.audit || [];
+    var high = audits.filter(function (a) { return riskOf(a) === "high"; }).length;
+    var total = el("button", "chip");
+    total.appendChild(document.createTextNode(t("summary.total")));
+    total.appendChild(el("span", "n", String(servers.length)));
+    total.setAttribute("aria-pressed", String(state.cap === null && state.risk === null));
+    total.addEventListener("click", function () {
+      state.cap = null; state.risk = null; render();
+    });
+    root.appendChild(total);
+
+    var hiChip = el("button", "chip");
+    hiChip.appendChild(document.createTextNode(t("summary.high")));
+    hiChip.appendChild(el("span", "n", String(high)));
+    hiChip.setAttribute("aria-pressed", String(state.risk === "high"));
+    hiChip.addEventListener("click", function () {
+      state.risk = state.risk === "high" ? null : "high";
+      render();
+    });
+    root.appendChild(hiChip);
+
+    CAPS.forEach(function (cap) {
+      var n = audits.filter(function (a) { return capsOf(a).indexOf(cap) !== -1; }).length;
+      var chip = el("button", "chip");
+      chip.appendChild(document.createTextNode(t("cap." + cap)));
+      chip.appendChild(el("span", "n", String(n)));
+      chip.setAttribute("aria-pressed", String(state.cap === cap));
+      chip.addEventListener("click", function () {
+        state.cap = state.cap === cap ? null : cap;
+        render();
+      });
+      root.appendChild(chip);
+    });
+  }
+
+  function capabilityBadges(a) {
+    var box = el("div", "caps");
+    var caps = capsOf(a);
+    if (!caps.length) {
+      box.appendChild(el("span", "badge unknown", t("cap.unknown")));
+      return box;
+    }
+    caps.forEach(function (cap) {
+      box.appendChild(el("span", "badge", t("cap." + cap)));
+    });
+    return box;
+  }
+
+  function targetText(server) {
+    if (server.command) {
+      return [server.command].concat(server.args || []).join(" ");
+    }
+    return server.url || "-";
+  }
+
+  function evidenceCell(server, a) {
+    if (!a) {
+      return el("span", "-", t("evidence.empty"));
+    }
+    var evidence = a.evidence || [];
+    var tools = a.tools || [];
+    var unknownTools = tools.filter(function (x) { return x.source === "unknown"; }).length;
+    var details = el("details");
+    var summary = el("summary", null, t("evidence.title", { n: evidence.length }));
+    details.appendChild(summary);
+    var list = el("ul");
+    if (!evidence.length) {
+      list.appendChild(el("li", null, t("evidence.empty")));
+    }
+    evidence.forEach(function (e) {
+      var label = e.source === "rule:server" ? t("evidence.rule.server")
+        : e.source === "rule:tool" ? t("evidence.rule.tool")
+        : e.source === "name" ? t("evidence.name") : e.source;
+      list.appendChild(el("li", null, t("cap." + e.capability) + " ← " + label + ": " + (e.detail || "")));
+    });
+    details.appendChild(list);
+    if (tools.length) {
+      details.appendChild(el("div", null, t("tools.title", { n: tools.length, unknown: unknownTools })));
+      var toolList = el("ul");
+      tools.forEach(function (tool) {
+        var label = tool.source === "rule" ? t("tools.rule") + ": " + (tool.detail || "")
+          : t("tools.unknown");
+        toolList.appendChild(el("li", null, tool.name + " [" + label + "]"));
+      });
+      details.appendChild(toolList);
+    }
+    return details;
+  }
+
+  function renderGroup(client, audits) {
+    var group = el("section", "group");
+    var head = el("header");
+    head.appendChild(el("span", "name", client.client));
+    var statusKey = "status." + client.status;
+    var badge = el("span", "badge " + client.status, t(statusKey));
+    head.appendChild(badge);
+    head.appendChild(el("span", "path", client.path));
+
+    var visible = [];
+    (client.servers || []).forEach(function (server) {
+      var a = audits[auditKey(client.client, server.name, server.configPath, server.source)];
+      if (matchesQuery(server, client, a) && matchesFilters(a)) {
+        visible.push({ server: server, audit: a });
+      }
+    });
+    if (client.status === "ok") {
+      head.appendChild(el("span", "badge", t("client.count", { n: String(visible.length) })));
+    }
+    group.appendChild(head);
+
+    if (client.status !== "ok") {
+      var note = el("div", "note" + (client.status === "parse_error" ? " parse_error" : ""));
+      note.textContent = client.error ? t(statusKey) + ": " + client.error : t(statusKey);
+      group.appendChild(note);
+      return group;
+    }
+    if (!visible.length) {
+      var empty = el("div", "empty", state.q || state.cap || state.risk ? t("empty.filter") : t("empty.servers"));
+      group.appendChild(empty);
+      return group;
+    }
+
+    var table = el("table");
+    var thead = el("thead");
+    var headRow = el("tr");
+    ["col.server", "col.target", "col.env", "col.caps", "col.risk", "col.evidence"].forEach(function (key) {
+      headRow.appendChild(el("th", null, t(key)));
+    });
+    thead.appendChild(headRow);
+    table.appendChild(thead);
+
+    var tbody = el("tbody");
+    visible.forEach(function (item) {
+      var server = item.server;
+      var a = item.audit;
+      var row = el("tr");
+
+      var nameCell = el("td", "name");
+      nameCell.appendChild(document.createTextNode(server.name));
+      if (server.disabled) {
+        nameCell.appendChild(document.createElement("br"));
+        nameCell.appendChild(el("span", "badge no_mcp_section", t("client.disabled")));
+      }
+      if (server.sourceCount) {
+        nameCell.appendChild(document.createElement("br"));
+        nameCell.appendChild(el("span", "note", t("client.merged", { n: server.sourceCount })));
+      }
+      row.appendChild(nameCell);
+
+      row.appendChild(el("td", "target", targetText(server)));
+      row.appendChild(el("td", "target", (server.envKeys || []).join(", ") || "-"));
+      var capsCell = el("td");
+      capsCell.appendChild(capabilityBadges(a));
+      row.appendChild(capsCell);
+
+      var riskCell = el("td");
+      var risk = riskOf(a);
+      riskCell.appendChild(el("span", "badge " + risk, t("risk." + risk)));
+      row.appendChild(riskCell);
+
+      var evidenceTd = el("td");
+      evidenceTd.appendChild(evidenceCell(server, a));
+      row.appendChild(evidenceTd);
+      tbody.appendChild(row);
+    });
+    table.appendChild(tbody);
+    group.appendChild(table);
+    return group;
+  }
+
+  function render() {
+    renderChips();
+    var root = document.getElementById("groups");
+    root.textContent = "";
+    if (!state.scan) { return; }
+    var audits = auditIndex();
+    (state.scan.clients || []).forEach(function (client) {
+      var hasVisible = (client.servers || []).some(function (server) {
+        var a = audits[auditKey(client.client, server.name, server.configPath, server.source)];
+        return matchesQuery(server, client, a) && matchesFilters(a);
+      });
+      if (client.status === "ok" && !hasVisible && (state.q || state.cap || state.risk)) {
+        return;
+      }
+      root.appendChild(renderGroup(client, audits));
+    });
+    var notes = (state.scan.notes || []);
+    if (notes.length) {
+      var noteBox = el("section", "group");
+      var noteHead = el("header");
+      noteHead.appendChild(el("span", "name", "notes"));
+      noteBox.appendChild(noteHead);
+      notes.forEach(function (n) { noteBox.appendChild(el("div", "note", n)); });
+      root.appendChild(noteBox);
+    }
+  }
+
+  function applyLanguage() {
+    document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
+    document.querySelectorAll("[data-i18n]").forEach(function (node) {
+      node.textContent = t(node.getAttribute("data-i18n"));
+    });
+    document.querySelectorAll("[data-i18n-placeholder]").forEach(function (node) {
+      node.setAttribute("placeholder", t(node.getAttribute("data-i18n-placeholder")));
+    });
+    document.getElementById("lang-toggle").textContent = t("app.lang");
+    render();
+  }
+
+  function load() {
+    setStatus(t("app.loading"), false);
+    Promise.all([
+      fetch("/api/scan", { headers: { "Accept": "application/json" } }).then(function (r) {
+        if (!r.ok) { throw new Error("scan HTTP " + r.status); }
+        return r.json();
+      }),
+      fetch("/api/audit", { headers: { "Accept": "application/json" } }).then(function (r) {
+        if (!r.ok) { throw new Error("audit HTTP " + r.status); }
+        return r.json();
+      })
+    ]).then(function (results) {
+      state.scan = results[0];
+      state.audit = results[1];
+      setStatus("", false);
+      render();
+    }).catch(function (err) {
+      setStatus(t("app.error") + ": " + err.message, true);
+    });
+  }
+
+  document.getElementById("search").addEventListener("input", function (event) {
+    state.q = event.target.value.trim();
+    render();
+  });
+  document.getElementById("refresh").addEventListener("click", function () {
+    setStatus(t("app.loading"), false);
+    fetch("/api/refresh", { method: "POST" }).then(function (r) {
+      if (!r.ok) { throw new Error("refresh HTTP " + r.status); }
+      return r.json();
+    }).then(function (scan) {
+      state.scan = scan;
+      return fetch("/api/audit").then(function (r) { return r.json(); });
+    }).then(function (audits) {
+      state.audit = audits;
+      setStatus("", false);
+      render();
+    }).catch(function (err) {
+      setStatus(t("app.error") + ": " + err.message, true);
+    });
+  });
+  document.getElementById("lang-toggle").addEventListener("click", function () {
+    lang = lang === "zh" ? "en" : "zh";
+    try { localStorage.setItem("mcplint-lang", lang); } catch (e) { /* private mode */ }
+    applyLanguage();
+  });
+
+  applyLanguage();
+  load();
+})();
+</script>
+</body>
+</html>

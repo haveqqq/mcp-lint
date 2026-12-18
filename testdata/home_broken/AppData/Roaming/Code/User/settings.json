@@ -1,0 +1,5 @@
+{
+  // comment that never closes
+  "mcp": {
+    "servers": {
+      "x": {"command": "npx", "args": ["a"},

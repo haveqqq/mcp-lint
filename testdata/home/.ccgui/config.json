@@ -1,0 +1,29 @@
+{
+  "version": 3,
+  "claude": {
+    "providers": {
+      "ddff3be3-2874-4f0b-a38e-8cb7d1940b8e": {
+        "settingsConfig": {
+          "disabledMcpServers": ["chrome-devtools"],
+          "mcpServers": {
+            "chrome-devtools": {
+              "type": "stdio",
+              "command": "npx",
+              "args": ["@chrome-devtools-mcp/server", "-y"],
+              "timeout": 30000
+            }
+          }
+        }
+      }
+    }
+  },
+  "codex": {
+    "mcpServers": {
+      "dbx": {
+        "command": "npx",
+        "args": ["-y", "@dbx-app/mcp-server"],
+        "env": { "DBX_PASSWORD": "ccgui-secret-value" }
+      }
+    }
+  }
+}
