@@ -1,5 +1,7 @@
 # mcp-lint
 
+[![CI](https://github.com/haveqqq/mcp-lint/actions/workflows/ci.yml/badge.svg)](https://github.com/haveqqq/mcp-lint/actions/workflows/ci.yml)
+
 本机 MCP 配置的只读体检工具：扫出「谁装了哪些 MCP server」，按能力归类风险，出报告、出 JSON、给 CI 门禁。
 
 Read-only inventory + risk classification for MCP server configs on this machine.
