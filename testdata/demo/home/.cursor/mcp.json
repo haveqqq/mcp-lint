@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "postgres": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-postgres", "postgresql://demo@localhost:5432/demo"],
+      "env": {
+        "DATABASE_URL": "demo-not-a-real-credential",
+        "PGPASSWORD": "demo-not-a-real-credential"
+      }
+    }
+  }
+}

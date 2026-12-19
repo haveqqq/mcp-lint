@@ -223,7 +223,7 @@ func TestUII18nKeyParity(t *testing.T) {
 			t.Fatalf("key %q missing from zh table", k)
 		}
 	}
-	for _, want := range []string{"app.title", "app.search", "app.refresh", "app.report", "cap.fs.read", "cap.unknown", "status.not_found", "status.parse_error", "risk.high", "evidence.title"} {
+	for _, want := range []string{"app.title", "app.search", "app.refresh", "app.report", "cap.fs.read", "cap.unknown", "status.not_found", "status.parse_error", "risk.high", "evidence.title", "demo.badge", "demo.hint"} {
 		if _, ok := zh[want]; !ok {
 			t.Fatalf("missing required i18n key %q", want)
 		}

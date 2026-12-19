@@ -66,6 +66,10 @@
   details ul { margin:6px 0 0; padding-left:18px; color:var(--muted); font-size:12px; }
   details li { margin:2px 0; }
   .empty { padding:14px; color:var(--muted); }
+  .demo-banner { display:flex; gap:10px; align-items:baseline; flex-wrap:wrap; margin:0 0 14px;
+    padding:10px 14px; border:1px solid var(--med); border-radius:10px; background:var(--med-bg); color:var(--med); }
+  .demo-banner[hidden] { display:none; }
+  .demo-banner strong { font-size:15px; letter-spacing:.2px; }
   footer { max-width:1200px; margin:0 auto; padding:8px 16px 24px; color:var(--muted); font-size:12px; }
 </style>
 </head>
@@ -80,6 +84,10 @@
   </div>
 </header>
 <main>
+  <section id="demo-banner" class="demo-banner" hidden aria-live="polite">
+    <strong data-i18n="demo.badge">演示数据 / Demo data</strong>
+    <span data-i18n="demo.hint"></span>
+  </section>
   <section id="chips" class="chips" aria-label="filters"></section>
   <section id="status-bar" class="statusbar" hidden aria-live="polite"></section>
   <section id="groups"></section>
@@ -95,6 +103,8 @@
   "app.lang": "EN",
   "app.loading": "加载中…",
   "app.error": "加载失败",
+  "demo.badge": "演示数据 / Demo data",
+  "demo.hint": "当前展示内嵌 testdata/demo 固定配置，未读取本机真实 MCP 配置",
   "summary.total": "server 总数",
   "summary.high": "高风险",
   "summary.all": "全部",
@@ -144,6 +154,8 @@
   "app.lang": "中文",
   "app.loading": "Loading…",
   "app.error": "Failed to load",
+  "demo.badge": "Demo data / 演示数据",
+  "demo.hint": "Showing bundled testdata/demo fixtures; your real MCP configs are not read",
   "summary.total": "servers",
   "summary.high": "high risk",
   "summary.all": "All",
@@ -430,6 +442,8 @@
   }
 
   function render() {
+    var banner = document.getElementById("demo-banner");
+    banner.hidden = !(state.scan && state.scan.demo);
     renderChips();
     var root = document.getElementById("groups");
     root.textContent = "";

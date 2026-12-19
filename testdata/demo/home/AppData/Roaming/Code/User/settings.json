@@ -1,0 +1,17 @@
+{
+  // demo fixture: VS Code user settings accept JSONC comments and trailing commas
+  "editor.fontSize": 14,
+  "mcp": {
+    "servers": {
+      "fetch": {
+        "type": "stdio",
+        "command": "uvx",
+        "args": ["mcp-server-fetch"],
+      },
+      "remote-docs": {
+        "type": "sse",
+        "url": "https://mcp.demo.invalid/sse",
+      },
+    },
+  },
+}

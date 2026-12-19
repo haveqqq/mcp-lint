@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"sort"
@@ -21,10 +22,23 @@ const (
 const ToolSourceCache = "cache"
 
 // Env is the filesystem context used for discovery. Tests point it at fixtures.
+// Demo marks --demo runs; FS, when non-nil, supplies configs from an embedded
+// tree instead of the real disk.
 type Env struct {
 	Home    string `json:"home"`
 	AppData string `json:"appData,omitempty"`
 	Cwd     string `json:"cwd"`
+	Demo    bool   `json:"-"`
+	FS      fs.FS  `json:"-"`
+}
+
+// readConfig is the single read path for config and cache files, so demo mode
+// can substitute the embedded tree without changing discovery.
+func readConfig(env Env, p string) ([]byte, error) {
+	if env.FS != nil {
+		return fs.ReadFile(env.FS, filepath.ToSlash(p))
+	}
+	return os.ReadFile(p)
 }
 
 // DefaultEnv resolves the real machine paths.
@@ -60,10 +74,12 @@ type ClientResult struct {
 	Servers []Server `json:"servers,omitempty"`
 }
 
-// ScanResult is the whole scan.
+// ScanResult is the whole scan. Demo is set for --demo so clients can label
+// the data without guessing from paths.
 type ScanResult struct {
 	Home    string         `json:"home"`
 	Cwd     string         `json:"cwd"`
+	Demo    bool           `json:"demo,omitempty"`
 	Clients []ClientResult `json:"clients"`
 	Servers []Server       `json:"servers"`
 	Notes   []string       `json:"notes,omitempty"`
@@ -88,7 +104,10 @@ const (
 // Scan probes every known config location and never fails: unreadable or broken
 // files degrade to a status plus a reason.
 func Scan(env Env) ScanResult {
-	res := ScanResult{Home: env.Home, Cwd: env.Cwd}
+	res := ScanResult{Home: env.Home, Cwd: env.Cwd, Demo: env.Demo}
+	if env.Demo {
+		res.Notes = append(res.Notes, "demo mode: bundled testdata/demo fixtures, real configs untouched")
+	}
 
 	probes := []probe{
 		{"claude", filepath.Join(env.Home, ".claude.json"), modeClaudeJSON},
@@ -146,7 +165,7 @@ func vscodePath(env Env, name string) (string, bool) {
 
 func probeOne(pr probe, env Env) ClientResult {
 	out := ClientResult{Client: pr.client, Path: pr.path}
-	data, err := os.ReadFile(pr.path)
+	data, err := readConfig(env, pr.path)
 	if err != nil {
 		out.Status = StatusNotFound
 		if !os.IsNotExist(err) {
@@ -263,14 +282,14 @@ func failure(out ClientResult, format string, a ...any) ClientResult {
 
 // attachCachedTools reads pi's MCP tool cache (names only, no descriptions).
 func attachCachedTools(res *ScanResult, env Env) {
-	path := filepath.Join(env.Home, ".pi", "agent", "mcp-cache.json")
-	data, err := os.ReadFile(path)
+	cachePath := filepath.Join(env.Home, ".pi", "agent", "mcp-cache.json")
+	data, err := readConfig(env, cachePath)
 	if err != nil {
 		return
 	}
 	root, err := readJSONMap(data)
 	if err != nil {
-		res.Notes = append(res.Notes, fmt.Sprintf("%s unreadable: %v", path, err))
+		res.Notes = append(res.Notes, fmt.Sprintf("%s unreadable: %v", cachePath, err))
 		return
 	}
 	servers, ok := root["servers"].(map[string]any)

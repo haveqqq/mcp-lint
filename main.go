@@ -45,11 +45,13 @@ func usage(w io.Writer) {
 	fmt.Fprint(w, `mcp-lint — 只读扫描本机 MCP 配置并归类能力
 
 用法:
-  mcp-lint scan    [--json] [--root DIR]
-  mcp-lint audit   [--json] [--rules FILE] [--root DIR]
-  mcp-lint report  [--out FILE] [--rules FILE] [--root DIR]
+  mcp-lint scan    [--json] [--root DIR] [--demo]
+  mcp-lint audit   [--json] [--rules FILE] [--root DIR] [--demo]
+  mcp-lint report  [--out FILE] [--rules FILE] [--root DIR] [--demo]
   mcp-lint ci      [--fail-on fs.write,shell,destructive] [--json] [--rules FILE] [--root DIR]
-  mcp-lint ui      [--port 8790] [--host 127.0.0.1] [--root DIR] [--rules FILE]
+  mcp-lint ui      [--port 8790] [--host 127.0.0.1] [--root DIR] [--rules FILE] [--demo]
+
+--demo 使用内嵌 testdata/demo 固定配置（忽略 --root，不读本机真实配置）
 
 退出码: 0 正常 / 1 ci 命中门禁 / 2 用法或规则文件错误
 `)
@@ -68,6 +70,14 @@ func envFromRoot(root string) Env {
 	return Env{Home: abs, AppData: filepath.Join(abs, "AppData", "Roaming"), Cwd: abs}
 }
 
+// selectEnv picks --demo (embedded fixtures) over --root/real machine.
+func selectEnv(root string, demo bool) Env {
+	if demo {
+		return demoEnv()
+	}
+	return envFromRoot(root)
+}
+
 func parseFlags(name string, args []string, stderr io.Writer, setup func(*flag.FlagSet)) (*flag.FlagSet, bool) {
 	fs := flag.NewFlagSet(name, flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
@@ -82,14 +92,16 @@ func parseFlags(name string, args []string, stderr io.Writer, setup func(*flag.F
 func cmdScan(args []string, stdout, stderr io.Writer) int {
 	var jsonOut *bool
 	var root *string
+	var demo *bool
 	_, ok := parseFlags("scan", args, stderr, func(fs *flag.FlagSet) {
 		jsonOut = fs.Bool("json", false, "emit JSON")
 		root = fs.String("root", "", "scan a fake home tree instead of the real machine")
+		demo = fs.Bool("demo", false, "use embedded demo fixtures instead of real configs")
 	})
 	if !ok {
 		return 2
 	}
-	res := Scan(envFromRoot(*root))
+	res := Scan(selectEnv(*root, *demo))
 	if *jsonOut {
 		return writeJSON(stdout, stderr, res)
 	}
@@ -159,10 +171,12 @@ func commandLine(s Server) string {
 func cmdAudit(args []string, stdout, stderr io.Writer) int {
 	var jsonOut *bool
 	var rulesPath, root *string
+	var demo *bool
 	_, ok := parseFlags("audit", args, stderr, func(fs *flag.FlagSet) {
 		jsonOut = fs.Bool("json", false, "emit JSON")
 		rulesPath = fs.String("rules", "", "rules file (default: embedded rules.json)")
 		root = fs.String("root", "", "scan a fake home tree instead of the real machine")
+		demo = fs.Bool("demo", false, "use embedded demo fixtures instead of real configs")
 	})
 	if !ok {
 		return 2
@@ -172,7 +186,7 @@ func cmdAudit(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "mcp-lint audit: %v\n", err)
 		return 2
 	}
-	res := Scan(envFromRoot(*root))
+	res := Scan(selectEnv(*root, *demo))
 	audits := Audit(res, rules)
 	if *jsonOut {
 		return writeJSON(stdout, stderr, audits)
@@ -210,10 +224,12 @@ func printAudit(w io.Writer, rules Rules, audits []ServerAudit) {
 
 func cmdReport(args []string, stdout, stderr io.Writer) int {
 	var outPath, rulesPath, root *string
+	var demo *bool
 	_, ok := parseFlags("report", args, stderr, func(fs *flag.FlagSet) {
 		outPath = fs.String("out", "", "write markdown to FILE")
 		rulesPath = fs.String("rules", "", "rules file (default: embedded rules.json)")
 		root = fs.String("root", "", "scan a fake home tree instead of the real machine")
+		demo = fs.Bool("demo", false, "use embedded demo fixtures instead of real configs")
 	})
 	if !ok {
 		return 2
@@ -223,7 +239,7 @@ func cmdReport(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "mcp-lint report: %v\n", err)
 		return 2
 	}
-	res := Scan(envFromRoot(*root))
+	res := Scan(selectEnv(*root, *demo))
 	md := RenderMarkdown(res, Audit(res, rules))
 	if *outPath == "" {
 		fmt.Fprint(stdout, md)

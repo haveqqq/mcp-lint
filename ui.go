@@ -23,6 +23,7 @@ type uiOptions struct {
 	Port  int
 	Root  string
 	Rules string
+	Demo  bool
 }
 
 func parseUIOptions(args []string, stderr io.Writer) (uiOptions, bool) {
@@ -32,6 +33,7 @@ func parseUIOptions(args []string, stderr io.Writer) (uiOptions, bool) {
 		fs.IntVar(&opts.Port, "port", opts.Port, "listen port")
 		fs.StringVar(&opts.Root, "root", "", "scan a fake home tree instead of the real machine")
 		fs.StringVar(&opts.Rules, "rules", "", "rules file (default: embedded rules.json)")
+		fs.BoolVar(&opts.Demo, "demo", false, "use embedded demo fixtures instead of real configs")
 	})
 	if !ok {
 		return uiOptions{}, false
@@ -69,7 +71,7 @@ func cmdUI(args []string, stdout, stderr io.Writer) int {
 	if host == "" {
 		host = "127.0.0.1"
 	}
-	env := envFromRoot(opts.Root)
+	env := selectEnv(opts.Root, opts.Demo)
 	addr := net.JoinHostPort(host, strconv.Itoa(opts.Port))
 	srv := &http.Server{
 		Addr:              addr,
@@ -77,6 +79,9 @@ func cmdUI(args []string, stdout, stderr io.Writer) int {
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 	fmt.Fprintf(stdout, "mcp-lint ui on http://%s  home=%s  rules=%s\n", addr, env.Home, rules.Source)
+	if opts.Demo {
+		fmt.Fprintln(stdout, "demo mode: bundled testdata/demo fixtures, real configs untouched")
+	}
 	if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		fmt.Fprintf(stderr, "mcp-lint ui: %v\n", err)
 		return 2

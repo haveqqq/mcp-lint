@@ -8,6 +8,7 @@ Single binary, Go standard library only, zero third-party dependencies.
 - 只读：只解析配置文件；**不启动任何 MCP server**，`env` 只记录键名，值永不读取、永不打印。
 - 可脚本化：每个命令都有 `--json`，退出码固定（0 正常 / 1 CI 门禁命中 / 2 用法或规则错误）。
 - 健壮：配置缺失 → `not_found`；损坏 → `parse_error: 原因`；JSONC 注释/trailing comma 正常解析；任何情况不 panic。
+- 可演示：`--demo` 用内嵌 `testdata/demo` 固定配置（不读本机真实配置），完整覆盖六类能力与 unknown 工具；ui 面板顶部会显示「演示数据 / Demo data」横幅。
 
 ## 构建
 
@@ -21,7 +22,7 @@ go test ./... && go vet ./... && gofmt -l .
 
 ## 命令
 
-### `mcp-lint scan [--json] [--root DIR]`
+### `mcp-lint scan [--json] [--root DIR] [--demo]`
 
 发现并解析已知位置上的 MCP 配置，按 client 分组列出 server：name / command 或 url / args / **env 键名（不含值）** / client / 配置文件路径。
 
@@ -29,9 +30,10 @@ go test ./... && go vet ./... && gofmt -l .
 mcp-lint scan
 mcp-lint scan --json > scan.json
 mcp-lint scan --root testdata/home        # 用假 home 树做回归/演示
+mcp-lint scan --demo                      # 内嵌演示数据，不读本机真实配置
 ```
 
-`--root DIR` 会把这个目录当成 home、也当成当前项目，并把 Windows 的 VS Code 配置映射到 `DIR/AppData/Roaming/Code/User/*`——用于测试与演示，不读真实机器。
+`--root DIR` 会把这个目录当成 home、也当成当前项目，并把 Windows 的 VS Code 配置映射到 `DIR/AppData/Roaming/Code/User/*`——用于测试与演示，不读真实机器。`--demo` 则忽略 `--root` 和本机路径，改读编译期内嵌的 `testdata/demo/home` 固定配置（claude / cursor / VS Code / codex / pi 共 8 个 server，覆盖六类能力、unknown 工具与 not_found 状态），scan/audit/report/ui 四个命令都支持。
 
 覆盖的配置位置（本机 2026-12-18 实测结构，字段按真实文件写，不按文档猜）：
 
@@ -53,7 +55,7 @@ mcp-lint scan --root testdata/home        # 用假 home 树做回归/演示
 
 同一配置文件里被多个入口声明完全相同的 server（CC GUI 的 9 个 provider）会合并成一行并记 `sourceCount`，避免风险重复计数。
 
-### `mcp-lint audit [--json] [--rules FILE]`
+### `mcp-lint audit [--json] [--rules FILE] [--demo]`
 
 对 scan 结果做能力归类：`fs.read` / `fs.write` / `shell` / `network` / `secrets` / `destructive`。
 
@@ -67,7 +69,7 @@ mcp-lint scan --root testdata/home        # 用假 home 树做回归/演示
 
 风险等级（由能力集合推出）：`high` = shell/secrets/destructive；`medium` = network/fs.write；`low` = 仅 fs.read；什么都没有 = `unknown`。
 
-### `mcp-lint report [--out FILE] [--rules FILE]`
+### `mcp-lint report [--out FILE] [--rules FILE] [--demo]`
 
 生成 Markdown 报告（汇总表：client / server / transport / 能力 / 依据 / 风险 / 声明位置 / 配置路径；能力出现次数；未分类 server 与未分类 tool；已知局限）。`--out` 写文件，否则打印。
 
@@ -81,14 +83,17 @@ mcp-lint ci --fail-on ""               # 空列表 = 门禁恒通过（不拦任
 mcp-lint ci --json                     # 机器可读 hits
 ```
 
-### `mcp-lint ui [--port 8790] [--host 127.0.0.1] [--root DIR] [--rules FILE]`
+### `mcp-lint ui [--port 8790] [--host 127.0.0.1] [--root DIR] [--rules FILE] [--demo]`
 
 本地只读网页面板（`net/http` + 单页 HTML，零依赖）：按 client 分组的 server 表、能力徽章、风险、可展开依据、汇总 chips + 筛选、文本搜索、中英双语切换。API 与 CLI 共用同一份 scan/audit 逻辑。
 
 ```sh
 mcp-lint ui                     # http://127.0.0.1:8790
 mcp-lint ui --port 9000
+mcp-lint ui --demo              # 演示数据，顶部显示「演示数据 / Demo data」横幅
 ```
+
+`--demo` 时 `/api/scan` 返回的 JSON 带 `"demo": true`，页面据此显示顶部横幅（中英双语键 `demo.badge` / `demo.hint`）；不带 `--demo` 时不读内嵌数据，横幅不出现。
 
 - 只监听回环地址（非 `127.0.0.1`/`localhost`/`::1` 会被拒绝）；无鉴权、只读、不写文件。
 - `GET /api/scan`、`GET /api/audit`、`GET /api/report`、`GET|POST /api/refresh`（重扫并返回 scan 结构）。
@@ -199,10 +204,11 @@ go test -run TestCI    # 退出码
 - `audit_test.go`：规则命中、名称启发、unknown、tool 规则/unknown tool、风险分级、rules.json 自身格式校验、自定义 rules 文件、坏 rules 拒绝。
 - `ci_test.go`：`--fail-on` 解析与非法值、门禁命中/未命中、真实 `run()` 退出码 0/1/2、坏配置下 `scan --json`/`audit --json` 不崩、`report --out` 落盘、所有命令输出不泄露 env 值。
 - `ui_test.go`：httptest 覆盖 `/api/scan`、`/api/audit`、`/api/report`、`GET|POST /api/refresh`，断言它们与 `Scan`/`Audit`/`RenderMarkdown` **逐字段一致**（同一份核心逻辑，无第二套解析）；方法与未知路径 405/404；坏配置降级；页面含搜索/切换/chips 控件；中英 i18n 键集合完全一致且都非空；`--port`/`--host` 参数校验（只允许回环）。
+- `demo_test.go`：`--demo` 下 scan/audit/report 输出 8 个 server 且六类能力全覆盖（network+shell 同一 server、filesystem、secrets、destructive 工具名、全 unknown 工具、env 只留键名）；`--demo` 忽略 `--root`、输出不含 fixture env 值；不带 `--demo` 的空目录仍全部 `not_found`；`ui --demo` 的 `/api/scan`、`/api/audit` 返回 demo 数据且页面含横幅钩子。
 
 ## English summary
 
-Read-only MCP config linter. `scan` discovers servers from claude/cursor/VS Code/codex/CC GUI/pi config files (real layouts verified on this machine), printing env **keys only**. `audit` classifies capabilities (`fs.read`, `fs.write`, `shell`, `network`, `secrets`, `destructive`) using an embedded `rules.json` plus whole-token name heuristics, and marks unmatched tools `unknown` instead of guessing. `report` renders Markdown, `ci` gates on selected capabilities (exit 1 with stderr hits), `ui` serves a bilingual read-only local panel. No MCP server is ever launched; corrupted configs degrade to `parse_error` with a reason. Exit codes: 0 ok, 1 gate hit, 2 usage/rules error. Go stdlib only.
+Read-only MCP config linter. `scan` discovers servers from claude/cursor/VS Code/codex/CC GUI/pi config files (real layouts verified on this machine), printing env **keys only**. `--demo` (scan/audit/report/ui) swaps in embedded `testdata/demo` fixtures instead of real configs and covers every capability class; the ui panel shows a bilingual Demo data banner. `audit` classifies capabilities (`fs.read`, `fs.write`, `shell`, `network`, `secrets`, `destructive`) using an embedded `rules.json` plus whole-token name heuristics, and marks unmatched tools `unknown` instead of guessing. `report` renders Markdown, `ci` gates on selected capabilities (exit 1 with stderr hits), `ui` serves a bilingual read-only local panel. No MCP server is ever launched; corrupted configs degrade to `parse_error` with a reason. Exit codes: 0 ok, 1 gate hit, 2 usage/rules error. Go stdlib only.
 
 ## License
 
