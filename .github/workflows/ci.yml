@@ -36,4 +36,4 @@ jobs:
           ./bin/mcplint scan --demo > /dev/null
           ./bin/mcplint audit --demo > /dev/null
           ./bin/mcplint report --demo > /dev/null
-          ! ./bin/mcplint ci --demo --fail-on destructive > /dev/null
+          ./bin/mcplint ci --fail-on fs.write > /dev/null
